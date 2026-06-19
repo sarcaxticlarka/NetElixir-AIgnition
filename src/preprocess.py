@@ -319,7 +319,8 @@ def load_and_preprocess_all(data_dir):
 
 if __name__ == "__main__":
     import json
-    data_directory = "/Users/underxcore/Desktop/NetElixir/dataset"
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    data_directory = os.environ.get("DATA_DIR", os.path.join(base_dir, "data"))
     df, rep = load_and_preprocess_all(data_directory)
     print("Preprocessed Data shape with features:", df.shape)
     print("Report:")

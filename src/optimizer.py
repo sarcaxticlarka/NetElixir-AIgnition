@@ -92,9 +92,10 @@ def optimize_channel_budgets(pipeline, clean_df, H, total_budget):
 if __name__ == "__main__":
     # Test optimizer locally
     import pickle
-    model_path = "/Users/underxcore/Desktop/NetElixir/pickle/model.pkl"
-    dataset_dir = "/Users/underxcore/Desktop/NetElixir/dataset"
-    
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    model_path = os.environ.get("MODEL_PATH", os.path.join(base_dir, "pickle", "model.pkl"))
+    dataset_dir = os.environ.get("DATA_DIR", os.path.join(base_dir, "data"))
+
     with open(model_path, 'rb') as f:
         pl = pickle.load(f)
     df, _ = load_and_preprocess_all(dataset_dir)

@@ -54,7 +54,7 @@ app.add_middleware(
 )
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.environ.get("DATA_DIR", os.path.join(BASE_DIR, "dataset"))
+DATA_DIR = os.environ.get("DATA_DIR", os.path.join(BASE_DIR, "data"))
 MODEL_PATH = os.environ.get("MODEL_PATH", os.path.join(BASE_DIR, "pickle", "model.pkl"))
 
 def get_pipeline():

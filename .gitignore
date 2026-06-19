@@ -19,3 +19,4 @@ frontend/dist/
 
 # Generated outputs (rebuild via train.py / predict.py)
 output/
+data/Class_IV_Social_Science_Examination.pdf

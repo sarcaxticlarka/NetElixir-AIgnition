@@ -12,11 +12,11 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
-COPY dataset/ ./dataset/
+COPY data/ ./data/
 COPY pickle/ ./pickle/
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
-ENV DATA_DIR=/app/dataset
+ENV DATA_DIR=/app/data
 ENV MODEL_PATH=/app/pickle/model.pkl
 EXPOSE 8000
 

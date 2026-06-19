@@ -26,7 +26,7 @@ curl http://localhost:8000/api/health
 
 Open `http://<server-ip>:8000/` in a browser — same dashboard as local dev, no separate frontend server needed.
 
-To retrain the model inside the container (e.g. after refreshing `dataset/`):
+To retrain the model inside the container (e.g. after refreshing `data/`):
 ```bash
 docker compose exec aignition python3 src/train.py
 docker compose restart aignition
@@ -118,7 +118,7 @@ This is the lowest-effort path if you don't want to manage a VM.
 
 ## Operational notes for any option
 
-- **Retraining**: `pickle/model.pkl` is a static snapshot. Re-run `python3 src/train.py` (with fresh CSVs in `dataset/`) whenever you want the model to pick up new data, then restart the server process so it reloads the pickle.
+- **Retraining**: `pickle/model.pkl` is a static snapshot. Re-run `python3 src/train.py` (with fresh CSVs in `data/`) whenever you want the model to pick up new data, then restart the server process so it reloads the pickle.
 - **Health check**: `GET /api/health` → `{"status":"healthy"}` — wire this into your load balancer / uptime monitor.
 - **Secrets**: only `GROQ_API_KEY` is sensitive. Never commit `.env`; it's already meant to be environment-only.
 - **CORS**: `server.py` currently allows `allow_origins=["*"]`. Fine for a single-origin deployment (frontend served from the same FastAPI app, as configured here); tighten this to your real domain if you ever split frontend and backend onto different hosts.

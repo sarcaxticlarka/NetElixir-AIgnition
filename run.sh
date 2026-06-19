@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Accept arguments, fall back to defaults for local runs
-DATA_DIR="${1:-./dataset}"
+DATA_DIR="${1:-./data}"
 MODEL_PATH="${2:-./pickle/model.pkl}"
 OUTPUT_PATH="${3:-./output/predictions.csv}"
 

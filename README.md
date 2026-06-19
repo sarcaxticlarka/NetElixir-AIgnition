@@ -34,14 +34,14 @@ graph TD
 NetElixir/
 ├── run.sh                  # Main CLI entry point for testing/evaluation
 ├── requirements.txt        # Pinned Python package dependencies
-├── dataset/                # Input data folder (Google, Meta, Bing CSVs)
+├── data/                   # Input data folder (Google, Meta, Bing CSVs)
 ├── pickle/
 │   └── model.pkl           # Serialized trained model weights and metadata
 ├── src/
-│   ├── preprocess.py       # Data parser, unit scaler, anomaly detector, and lag feature generator
-│   ├── models.py           # Shared log-linear and GBR model definitions
-│   ├── train.py            # Hierarchical pipeline fitter with walk-forward validation
-│   ├── predict.py          # Day-by-day recursive forecasting and block bootstrapping engine
+│   ├── preprocess.py       # Data parser, unit scaler, and anomaly detector
+│   ├── models.py           # Lightweight log-linear spend-revenue curve model
+│   ├── train.py            # Hierarchical pipeline fitter (campaign/type/channel/global)
+│   ├── predict.py          # Vectorized forecasting and block bootstrapping engine
 │   ├── optimizer.py        # SciPy SLSQP budget optimization solver
 │   ├── llm_insights.py     # Groq client and rule-based insights fallback
 │   └── server.py           # FastAPI backend server
@@ -59,26 +59,15 @@ NetElixir/
 
 ## 3. Forecasting & Decision Intelligence Methodology
 
-### Model Selection: Walk-Forward Validation
-Instead of relying on a single estimator, the system compares two distinct algorithms hierarchically (at the campaign, campaign type, channel, and global aggregate levels):
-1. **Log-Linear Response Curve (OLS)**:
-   $$\log(\text{Revenue}_t + 1) = \beta_0 + \beta_1 \cdot \log(\text{Spend}_t + 1)$$
-   With $\beta_1$ constrained to $[0.0, 1.2]$ to model diminishing returns.
-2. **Gradient Boosting Regressor (`HistGradientBoostingRegressor`)**:
-   A non-linear ensemble tree model that captures complex feature interactions, holiday demand spikes, and multi-day spend lags.
+### Model: Log-Linear Spend-Revenue Response Curve
+Each hierarchy level (campaign, campaign type, channel, global aggregate) fits an independent diminishing-returns curve via Ordinary Least Squares:
+$$\log(\text{Revenue}_t + 1) = \beta_0 + \beta_1 \cdot \log(\text{Spend}_t + 1)$$
+With $\beta_1$ constrained to $[0.0, 1.2]$ to model diminishing returns.
 
-**Walk-Forward Cross-Validation**:
-- The model splits historical campaign time-series data using a 90% training and 10% test split.
-- The algorithm calculates the Root Mean Squared Error (RMSE) of both estimators on the validation period.
-- The model with the lowest validation RMSE is selected and retrained on the full dataset.
+This model was chosen deliberately over a tree-ensemble (e.g. Gradient Boosting) alternative: it depends only on spend, so forecasting an entire horizon is a single vectorized computation rather than a day-by-day recursive loop, and the serialized model is small. That keeps both training and serving fast and memory-light — important for this submission's CLI scoring run and for hosting on constrained free-tier infrastructure (Render).
 
-### Advanced Feature Engineering
-For the Gradient Boosting Regressor, the pipeline engineers advanced temporal and efficiency features:
-- **Spend Lags**: 7-day, 14-day, and 30-day daily spend to model delayed marketing decay.
-- **Revenue Lags**: 7-day and 30-day daily revenue to capture momentum.
-- **ROAS Lag**: 7-day ROAS to track efficiency trends.
-- **Efficiency Metrics**: Daily Click-Through Rate (CTR), Cost Per Click (CPC), and Conversion Rate (CVR).
-- **Seasonality & Holidays**: Weekday and monthly categorical features, combined with binary flags for major US retail holiday periods (Thanksgiving through Cyber Monday, Christmas peak Dec 20–26, and New Year).
+### Seasonality
+Weekday and monthly seasonality multipliers are derived from the historical revenue series (normalized so the average multiplier is 1.0) and applied on top of the spend-revenue curve's base prediction for each forecasted day.
 
 ### SciPy Budget Optimization Engine
 To maximize total blended revenue subject to a marketing budget constraint:
@@ -107,8 +96,11 @@ $$\text{Campaign Model} \longrightarrow \text{Campaign Type Model} \longrightarr
 
 ## 4. Setup & Running Instructions
 
+### Python Version
+This project is built, trained, and tested against **Python 3.14**. `requirements.txt` pins exact dependency versions against that interpreter — use a matching version to guarantee `pickle/model.pkl` unpickles correctly.
+
 ### CLI Predictions (Submission Evaluation)
-The pipeline can be executed end-to-end via a single shell script. It automatically generates 30, 60, and 90-day aggregate forecasts under the hood and outputs the prediction file.
+The pipeline can be executed end-to-end via a single shell script — one invocation handles feature generation (via `src/preprocess.py`) and prediction (via `src/predict.py`) together. No internet access is required at run time; the trained model is committed under `pickle/model.pkl` and loaded directly.
 
 ```bash
 # General format:
@@ -119,9 +111,11 @@ The pipeline can be executed end-to-end via a single shell script. It automatica
 ```
 
 - **Positional Arguments**:
-  - `DATA_DIR`: Folder containing input CSVs (default: `./dataset`)
+  - `DATA_DIR`: Folder containing input CSVs (default: `./data`)
   - `MODEL_PATH`: Serialized pickle file path (default: `./pickle/model.pkl`)
   - `OUTPUT_PATH`: Destination path for predictions (default: `./output/predictions.csv`)
+
+`DATA_DIR` is read dynamically at run time (every `.csv` file in the folder is ingested by filename pattern, not hardcoded names) — replacing the contents of `data/` with a different dataset of the same schema (Google/Meta/Bing campaign stats) works without any code changes.
 
 ### Web Dashboard Application (Local Development)
 
@@ -135,7 +129,7 @@ pip install -r requirements.txt
 
 #### Step 2: Train the Model Pipeline
 ```bash
-# Ingests dataset folder and exports pickle/model.pkl
+# Ingests data/ folder and exports pickle/model.pkl
 python3 src/train.py
 ```
 
@@ -157,3 +151,6 @@ Open your browser and navigate to **`http://localhost:8000/`** to view the live 
 ## 5. Limitations
 1. **Attribution Source of Truth**: The utility assumes the provided channel CSV attribution counts are correct; it does not construct a custom multi-touch attribution (MTA) model.
 2. **Closed-Loop Budget Tracking**: Default CLI predictions assume campaigns continue spending at their average daily rate calculated over the last 30 observed historical days.
+
+
+Live url : https://net-elixir-a-ignition.vercel.app/

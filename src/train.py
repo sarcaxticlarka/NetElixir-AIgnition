@@ -172,6 +172,6 @@ def train_forecasting_pipeline(data_dir, output_model_path):
 
 if __name__ == "__main__":
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    data_directory = os.environ.get("DATA_DIR", os.path.join(base_dir, "dataset"))
+    data_directory = os.environ.get("DATA_DIR", os.path.join(base_dir, "data"))
     model_pickle_path = os.environ.get("MODEL_PATH", os.path.join(base_dir, "pickle", "model.pkl"))
     train_forecasting_pipeline(data_directory, model_pickle_path)
